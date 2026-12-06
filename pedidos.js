@@ -76,6 +76,12 @@ function limpiarLinea(l) {
   };
 }
 
+// Apunte de "ya he restado X gramos de la bobina Y" (para poder deshacerlo)
+function limpiarDescontado(d) {
+  if (!d || !(Number(d.bobinaId) > 0)) return null;
+  return { bobinaId: Number(d.bobinaId), gramos: aNumero(d.gramos), real: aNumero(d.real) };
+}
+
 function limpiarPedido(p) {
   const estado = ESTADOS.some(e => e[0] === p.estado) ? p.estado : 'pendiente';
   const creado = aFecha(p.creado) || hoyISO();
@@ -94,7 +100,10 @@ function limpiarPedido(p) {
     notas: aTexto(p.notas),
     creado,
     terminadoEn: aFecha(p.terminadoEn),      // cuándo pasó a "listo"/"entregado"
-    cobradoEn: aFecha(p.cobradoEn)           // cuándo lo marcaste como cobrado
+    cobradoEn: aFecha(p.cobradoEn),          // cuándo lo marcaste como cobrado
+    bobinaId: Number(p.bobinaId) > 0 ? Number(p.bobinaId) : null,  // con qué bobina se imprime
+    precioGramo: aNumeroONull(p.precioGramo),  // €/g de esa bobina (se guarda una copia)
+    descontado: limpiarDescontado(p.descontado) // gramos ya restados de la bobina, o null
   };
   // Si faltan las fechas, usamos la de creación para que cuente en algún mes
   if (estaTerminado(pedido.estado) && !pedido.terminadoEn) pedido.terminadoEn = creado;
@@ -187,6 +196,70 @@ function sumaLineas(lineas, campo) {
 // Lo que te cuesta el filamento: gramos ÷ 1000 × precio del kilo
 function costeFilamento(g) {
   return (aNumero(g) / 1000) * aNumero(datosP.costes.filamento_eur_kg);
+}
+
+// Coste del filamento de UN PEDIDO: si tiene bobina, con el precio real de esa
+// bobina (precio ÷ peso); si no, con el precio general de "⚙ Costes"
+function costeFilamentoPedido(p) {
+  return p.precioGramo != null ? p.gramos * p.precioGramo : costeFilamento(p.gramos);
+}
+
+
+/* ---------------------------------------------------------
+   2b. CONEXIÓN PEDIDOS ↔ BOBINAS
+   Cuando un pedido se TERMINA (listo o entregado) restamos sus
+   gramos de la bobina elegida y lo apuntamos en su historial.
+   Si vuelves atrás (pendiente/imprimiendo) o cambias la bobina
+   o los gramos, deshacemos lo restado y lo volvemos a hacer.
+   Usa buscarBobina(), precioPorGramo() y guardarDatos() de app.js.
+   --------------------------------------------------------- */
+
+// Quita de la bobina lo que restó este pedido (si la bobina aún existe)
+function devolverFilamento(p) {
+  const hecho = p.descontado;
+  p.descontado = null;
+  const b = buscarBobina(hecho.bobinaId);
+  if (!b) return '';
+  b.restantes += hecho.real;
+  b.historial = b.historial.filter(h => h.pedidoId !== p.id); // borramos su apunte
+  return `Devueltos ${gramos(hecho.real)} a ${b.nombre}`;
+}
+
+// Resta de la bobina los gramos del pedido y lo apunta en su historial
+function restarFilamento(p) {
+  const b = buscarBobina(p.bobinaId);
+  const real = Math.min(p.gramos, b.restantes); // no puede quedar en negativo
+  b.restantes -= real;
+  b.historial.push({
+    fecha: new Date().toISOString(),
+    tipo: 'impresion',
+    cambio: -real,
+    coste: real * precioPorGramo(b),
+    nota: '📦 ' + p.cliente,
+    pedidoId: p.id
+  });
+  p.descontado = { bobinaId: b.id, gramos: p.gramos, real };
+  let texto = `🧵 −${gramos(real)} de ${b.nombre} (quedan ${gramos(b.restantes)})`;
+  if (real < p.gramos) texto += ' ⚠ no llegaba';
+  return texto;
+}
+
+// Deja la bobina como tiene que estar según el pedido. Devuelve un texto
+// para el aviso (o '' si no ha cambiado nada). Guarda las bobinas si toca.
+function sincronizarBobina(p) {
+  const debeRestar = estaTerminado(p.estado) && p.bobinaId && p.gramos > 0 && !!buscarBobina(p.bobinaId);
+  const hecho = p.descontado;
+  const mensajes = [];
+
+  // ¿Lo restado ya no vale? (vuelve atrás, otra bobina u otros gramos) -> deshacer
+  if (hecho && (!debeRestar || hecho.bobinaId !== p.bobinaId || hecho.gramos !== p.gramos)) {
+    mensajes.push(devolverFilamento(p));
+  }
+  if (debeRestar && !p.descontado) {
+    mensajes.push(restarFilamento(p));
+  }
+  if (hecho !== p.descontado) guardarDatos(); // ha cambiado alguna bobina
+  return mensajes.filter(Boolean).join(' · ');
 }
 
 // "2026-12" -> todo lo cobrado ese mes
@@ -411,7 +484,7 @@ function tarjetaPedido(p) {
   const meta = [
     p.color && `<span><span class="muestra" style="background:${colorCss(p.color)}"></span>${esc(p.color)}</span>`,
     p.material && `<span>${esc(p.material)}</span>`,
-    p.gramos > 0 && `<span>🧵 ${gramos(p.gramos)} · ${euros(costeFilamento(p.gramos))}</span>`,
+    p.gramos > 0 && `<span>🧵 ${gramos(p.gramos)} · ${euros(costeFilamentoPedido(p))}${nombreBobina(p)}</span>`,
     p.entrega && `<span class="${tarde ? 'tarde' : ''}">${tarde ? 'Retrasado · ' : 'Para '}${fechaBonita(p.entrega)}</span>`
   ].filter(Boolean).join('');
 
@@ -442,6 +515,14 @@ function tarjetaPedido(p) {
     </article>`;
 }
 
+// Texto pequeño con la bobina del pedido: " · PETG negro #2 ✓ restado"
+function nombreBobina(p) {
+  if (!p.bobinaId) return '';
+  const b = buscarBobina(p.bobinaId);
+  if (!b) return ' · (bobina borrada)';
+  return ` · <a href="?b=${b.id}">${esc(b.nombre)} #${b.id}</a>${p.descontado ? ' ✓ restado' : ''}`;
+}
+
 // Apunta las fechas cuando un pedido se termina o se cobra
 // (así sabemos en qué mes contarlo en "Ganancias")
 function apuntarFechas(p) {
@@ -460,7 +541,12 @@ function apuntarFechas(p) {
 function cambiarEstado(p, estado) {
   p.estado = estado;
   apuntarFechas(p);
-  if (guardarPedidos()) avisar('Estado: ' + ESTADOS.find(e => e[0] === estado)[1]);
+  const bobina = sincronizarBobina(p);
+  let texto = bobina || 'Estado: ' + ESTADOS.find(e => e[0] === estado)[1];
+  if (estaTerminado(estado) && !p.bobinaId && p.gramos > 0 && datos.bobinas.length) {
+    texto += ' · Consejo: edita el pedido y elige su bobina para restar el filamento';
+  }
+  if (guardarPedidos()) avisar(texto);
   mostrarPedidos();
 }
 
@@ -497,6 +583,13 @@ function opcionesMaterial(actual) {
   const extra = actual && !MATERIALES.includes(actual) ? [actual] : [];
   return '<option value="">—</option>' + [...MATERIALES, ...extra]
     .map(m => `<option ${m === actual ? 'selected' : ''}>${esc(m)}</option>`).join('');
+}
+
+// La lista de bobinas para el selector del pedido (con lo que le queda a cada una)
+function opcionesBobina(actual) {
+  const opciones = datos.bobinas.map(b =>
+    `<option value="${b.id}" ${b.id === actual ? 'selected' : ''}>#${b.id} ${esc(b.nombre)} · ${esc(b.material)} · quedan ${gramos(b.restantes)}</option>`);
+  return `<option value="">${datos.bobinas.length ? '— Ninguna —' : '— No tienes bobinas —'}</option>` + opciones.join('');
 }
 
 function filaLinea(l, i) {
@@ -557,6 +650,9 @@ function formPedido(p, desdePieza) {
         <label>Precio final (€) <input name="precio" type="number" min="0" step="any" inputmode="decimal"></label>
         <label>Filamento (g) <input name="gramos" type="number" min="0" step="any" inputmode="decimal"></label>
       </div>
+      <label>Bobina con la que lo imprimes
+        <select name="bobina">${opcionesBobina(p ? p.bobinaId : null)}</select>
+      </label>
       <div class="pista" id="pista-pedido"></div>
 
       <div class="fila">
@@ -599,13 +695,20 @@ function formPedido(p, desdePieza) {
     if (!gramosAMano) c.gramos.value = sumaGramos;
 
     const precio = numero(c.precio.value) || 0;
-    const coste = costeFilamento(numero(c.gramos.value) || 0);
+    const g = numero(c.gramos.value) || 0;
+    // Si has elegido bobina, el coste sale con SU precio por gramo
+    const b = buscarBobina(Number(c.bobina.value));
+    const coste = b ? g * precioPorGramo(b) : costeFilamento(g);
+    // Lo que tendrá la bobina para este pedido (si ya restamos antes, lo contamos como suyo)
+    const disponible = b ? b.restantes + (p && p.descontado && p.descontado.bobinaId === b.id ? p.descontado.real : 0) : 0;
     pista.innerHTML = `
       <span>Según el catálogo: <b>${euros(sumaPrecio)}</b> · ${gramos(sumaGramos)}</span>
       ${precioAMano ? `<button type="button" class="boton-enlace" id="volver-precio">↺ Usar ${euros(sumaPrecio)}</button>` : ''}
       ${gramosAMano ? `<button type="button" class="boton-enlace" id="volver-gramos">↺ Usar ${gramos(sumaGramos)}</button>` : ''}
-      <span>Filamento: ${euros(coste)} · <b>Te quedan ${euros(precio - coste)}</b></span>
-      ${precioAMano ? '<span class="especial">Precio especial</span>' : ''}`;
+      <span>Filamento: ${euros(coste)}${b ? ' (precio de tu bobina)' : ''} · <b>Te quedan ${euros(precio - coste)}</b></span>
+      ${precioAMano ? '<span class="especial">Precio especial</span>' : ''}
+      ${b && g > disponible ? `<span class="mal">⚠ A esa bobina solo le quedan ${gramos(disponible)}</span>` : ''}
+      ${b ? '<span>Al marcarlo como <b>Listo</b> se restarán los gramos de la bobina.</span>' : ''}`;
 
     const volverPrecio = document.getElementById('volver-precio');
     if (volverPrecio) volverPrecio.addEventListener('click', () => { precioAMano = false; recalcular(); });
@@ -666,6 +769,15 @@ function formPedido(p, desdePieza) {
     recalcular();
   });
 
+  // Al elegir bobina, ponemos su material (es con lo que se va a imprimir)
+  c.bobina.addEventListener('change', () => {
+    const b = buscarBobina(Number(c.bobina.value));
+    if (b && [...c.material.options].some(o => o.value === b.material)) {
+      c.material.value = b.material;
+    }
+    recalcular();
+  });
+
   form.addEventListener('submit', e => {
     e.preventDefault();
     if (!lineas.length) {
@@ -683,20 +795,26 @@ function formPedido(p, desdePieza) {
       pagado: c.pagado.checked,
       precio: Math.max(0, numero(c.precio.value) || 0),
       gramos: Math.max(0, numero(c.gramos.value) || 0),
-      notas: c.notas.value.trim()
+      notas: c.notas.value.trim(),
+      bobinaId: Number(c.bobina.value) || null
     };
+    // Guardamos una copia del precio por gramo de la bobina, para que las
+    // ganancias no cambien aunque luego edites o borres la bobina
+    const b = buscarBobina(valores.bobinaId);
+    valores.precioGramo = b ? precioPorGramo(b) : null;
 
+    let pedido = p;
     if (nuevo) {
-      const pedido = limpiarPedido({ ...valores, id: nuevoId(), creado: hoyISO() });
-      apuntarFechas(pedido);
+      pedido = limpiarPedido({ ...valores, id: nuevoId(), creado: hoyISO() });
       datosP.pedidos.push(pedido);
     } else {
       Object.assign(p, valores);
-      apuntarFechas(p);
     }
+    apuntarFechas(pedido);
+    const mensajeBobina = sincronizarBobina(pedido); // resta/devuelve gramos si hace falta
     if (!guardarPedidos()) return;
     dlgPed.close();
-    avisar(nuevo ? 'Pedido apuntado' : 'Pedido guardado');
+    avisar((nuevo ? 'Pedido apuntado' : 'Pedido guardado') + (mensajeBobina ? ' · ' + mensajeBobina : ''));
     if (location.hash !== '#pedidos') location.hash = 'pedidos'; // si venías del catálogo
     else mostrar();
   });
@@ -1000,7 +1118,7 @@ function resumenPorMeses() {
       const m = mes(p.cobradoEn.slice(0, 7));
       m.cobrado += p.precio;
       m.pedidos++;
-      m.costeFilamento += costeFilamento(p.gramos);
+      m.costeFilamento += costeFilamentoPedido(p);
     }
     if (p.terminadoEn) mes(p.terminadoEn.slice(0, 7)).gramos += p.gramos;
   }
@@ -1013,7 +1131,7 @@ function mostrarGanancias() {
   const pedidos = datosP.pedidos;
   const cobrados = pedidos.filter(p => p.pagado);
   const totalCobrado = cobrados.reduce((s, p) => s + p.precio, 0);
-  const totalFilamento = cobrados.reduce((s, p) => s + costeFilamento(p.gramos), 0);
+  const totalFilamento = cobrados.reduce((s, p) => s + costeFilamentoPedido(p), 0);
   const porCobrar = pedidos.filter(p => !p.pagado).reduce((s, p) => s + p.precio, 0);
   const gramosTotales = pedidos.filter(p => p.terminadoEn).reduce((s, p) => s + p.gramos, 0);
   const sinGramos = pedidos.filter(p => p.terminadoEn && !p.gramos).length;
@@ -1051,8 +1169,8 @@ function mostrarGanancias() {
       <p class="ayuda">
         <b>Cobrado</b>: pedidos del mes en que los marcaste como cobrados.
         <b>Filamento</b>: gramos de los pedidos terminados ese mes.
-        <b>Ganancia</b>: lo cobrado menos el filamento a ${euros(datosP.costes.filamento_eur_kg)}/kg
-        (sin contar luz ni desgaste).
+        <b>Ganancia</b>: lo cobrado menos el filamento, con el precio real de la bobina del pedido
+        (o ${euros(datosP.costes.filamento_eur_kg)}/kg si no tiene bobina). Sin contar luz ni desgaste.
       </p>
       ${sinGramos ? `<p class="alerta">Hay ${sinGramos} pedido(s) terminados sin gramos apuntados.
         Edítalos y pon el filamento para que las cuentas salgan bien.</p>` : ''}

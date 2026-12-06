@@ -11,7 +11,7 @@
    ========================================================= */
 
 // Si cambias la lista de archivos, sube el número (v2, v3...)
-const CACHE = 'mis-bobinas-v2';
+const CACHE = 'mis-bobinas-v3';
 
 const ARCHIVOS = [
   './',
