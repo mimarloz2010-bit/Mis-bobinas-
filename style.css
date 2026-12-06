@@ -1,0 +1,273 @@
+/* =========================================================
+   MIS BOBINAS — style.css
+   "Mobile first": primero escribimos los estilos para el móvil
+   y al final, con @media, ajustamos para pantallas grandes.
+   ========================================================= */
+
+/* ---------- Variables: colores en un solo sitio ---------- */
+:root {
+  --fondo: #f1f5f4;
+  --caja: #ffffff;
+  --texto: #1c2524;
+  --suave: #5d6b69;
+  --borde: #d9e1df;
+  --principal: #0f766e;      /* verde azulado */
+  --principal-hover: #0b5d57;
+  --peligro: #b42318;
+  --aviso-bajo: #d97706;     /* naranja: queda poco filamento */
+  --radio: 12px;
+}
+
+/* Modo oscuro automático si el sistema lo tiene activado */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --fondo: #111716;
+    --caja: #1b2322;
+    --texto: #e6eeec;
+    --suave: #9aaba8;
+    --borde: #2e3a38;
+    --principal: #2bb3a5;
+    --principal-hover: #4cc9bb;
+  }
+}
+
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+
+/* Lo que lleva el atributo "hidden" no se ve nunca (aunque otra regla diga display:block) */
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--fondo);
+  color: var(--texto);
+  line-height: 1.45;
+}
+
+h1, h2 { line-height: 1.2; margin: 0 0 .5rem; }
+h1 { font-size: 1.4rem; }
+h2 { font-size: 1.05rem; }
+a { color: var(--principal); }
+
+.cabecera {
+  background: var(--principal);
+  padding: .6rem 1rem;
+}
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: .5rem;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  text-decoration: none;
+}
+.marca img { border-radius: 8px; }
+
+.contenido {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+/* ---------- Cajas (tarjetas blancas) ---------- */
+.caja {
+  background: var(--caja);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.ayuda, .sub { color: var(--suave); font-size: .9rem; margin: .25rem 0; }
+.vacio { text-align: center; color: var(--suave); padding: 2rem 1rem; }
+
+/* ---------- Botones ---------- */
+.btn {
+  font: inherit;
+  font-weight: 600;
+  border: 2px solid var(--principal);
+  background: var(--principal);
+  color: #fff;
+  border-radius: 10px;
+  padding: .6rem 1rem;
+  min-height: 44px;            /* tamaño cómodo para el dedo */
+  cursor: pointer;
+}
+.btn:hover { background: var(--principal-hover); border-color: var(--principal-hover); }
+.btn.secundario { background: transparent; color: var(--principal); }
+.btn.secundario:hover { background: color-mix(in srgb, var(--principal) 12%, transparent); }
+.btn.peligro { background: transparent; color: var(--peligro); border-color: var(--peligro); }
+
+.botones { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+.botones.derecha { justify-content: flex-end; }
+
+.barra-acciones {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.barra-acciones h1 { margin: 0; }
+.barra-acciones small { color: var(--suave); font-weight: 400; }
+
+.volver { display: inline-block; margin-bottom: .75rem; text-decoration: none; font-weight: 600; }
+
+/* ---------- Lista de bobinas ---------- */
+.lista { display: grid; gap: .6rem; margin-bottom: 1.5rem; }
+
+.tarjeta {
+  display: flex;
+  align-items: center;
+  gap: .8rem;
+  background: var(--caja);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  padding: .8rem;
+  color: inherit;
+  text-decoration: none;
+}
+.tarjeta:hover { border-color: var(--principal); }
+.tarjeta-info { flex: 1; min-width: 0; }  /* min-width:0 deja que el texto se recorte */
+.tarjeta-info strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tarjeta-info small { color: var(--suave); }
+.tarjeta-gramos { font-weight: 700; white-space: nowrap; }
+
+/* Círculo con el color de la bobina */
+.punto {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 3px solid var(--borde);
+  box-shadow: inset 0 0 0 7px var(--caja);  /* hace que parezca un carrete */
+}
+.punto.grande { width: 56px; height: 56px; box-shadow: inset 0 0 0 11px var(--caja); }
+
+/* ---------- Barra de progreso ---------- */
+.progreso {
+  height: 10px;
+  background: var(--borde);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-top: .35rem;
+}
+.progreso > div {
+  height: 100%;
+  background: var(--principal);
+  border-radius: 99px;
+  transition: width .4s;
+}
+.progreso.bajo > div { background: var(--aviso-bajo); }
+.progreso.grande { height: 16px; }
+
+/* ---------- Ficha de una bobina ---------- */
+.ficha-cabecera { display: flex; align-items: center; gap: 1rem; }
+.ficha-cabecera h1 { margin: 0; word-break: break-word; }
+
+.quedan { margin: 0; font-size: 1rem; }
+.quedan strong { font-size: 2.2rem; display: block; line-height: 1.1; }
+.quedan.bajo strong { color: var(--aviso-bajo); }
+
+.coste { font-weight: 700; color: var(--principal); }
+.notas { white-space: pre-wrap; margin: .5rem 0 0; }
+
+/* Tabla del historial */
+.tabla-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+th, td { text-align: left; padding: .45rem .3rem; border-bottom: 1px solid var(--borde); }
+th { color: var(--suave); font-weight: 600; }
+td.num, th.num { text-align: right; white-space: nowrap; }
+.mas { color: var(--principal); }
+.menos { color: var(--peligro); }
+
+/* Etiqueta con el QR */
+.etiqueta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .2rem;
+  padding: .8rem;
+  background: #fff;   /* siempre blanco: el QR necesita fondo claro */
+  color: #000;
+  border-radius: 8px;
+  width: fit-content;
+  margin: .5rem auto;
+}
+.etiqueta img { width: 160px; height: 160px; image-rendering: pixelated; }
+.enlace { word-break: break-all; font-size: .85rem; text-align: center; }
+.alerta {
+  background: color-mix(in srgb, var(--aviso-bajo) 15%, transparent);
+  border-left: 4px solid var(--aviso-bajo);
+  padding: .5rem .75rem;
+  border-radius: 6px;
+  font-size: .9rem;
+}
+
+/* ---------- Formularios ---------- */
+label { display: block; font-size: .9rem; font-weight: 600; margin-bottom: .75rem; }
+
+input, textarea {
+  display: block;
+  width: 100%;
+  margin-top: .25rem;
+  font: inherit;
+  font-weight: 400;
+  padding: .55rem .65rem;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--caja);
+  color: var(--texto);
+  min-height: 44px;
+}
+input:focus, textarea:focus { outline: 2px solid var(--principal); outline-offset: 1px; }
+input[type="color"] { padding: .2rem; cursor: pointer; }
+
+.fila { display: flex; gap: .75rem; }
+.fila > label { flex: 1; min-width: 0; }
+.fila > label.estrecho { flex: 0 0 90px; }
+
+.resultado { font-weight: 600; min-height: 1.5em; }
+
+/* Ventanas emergentes (<dialog>) */
+dialog {
+  border: none;
+  border-radius: var(--radio);
+  padding: 1.25rem;
+  width: min(92vw, 460px);
+  background: var(--caja);
+  color: var(--texto);
+}
+dialog::backdrop { background: rgb(0 0 0 / .5); }
+
+/* ---------- Aviso flotante (toast) ---------- */
+.aviso {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translate(-50%, 150%);
+  background: #1c2524;
+  color: #fff;
+  padding: .7rem 1.1rem;
+  border-radius: 10px;
+  max-width: 90vw;
+  transition: transform .25s;
+  z-index: 10;
+}
+.aviso.visible { transform: translate(-50%, 0); }
+
+/* ---------- Pantallas grandes (tablet / PC) ---------- */
+@media (min-width: 700px) {
+  h1 { font-size: 1.7rem; }
+  .contenido { padding: 1.5rem; }
+}
+
+/* ---------- Al imprimir: SOLO la etiqueta con el QR ---------- */
+@media print {
+  body { background: #fff; }
+  body * { visibility: hidden; }            /* escondemos todo... */
+  .etiqueta, .etiqueta * { visibility: visible; }  /* ...menos la etiqueta */
+  .etiqueta { position: absolute; top: 0; left: 0; margin: 0; }
+}
