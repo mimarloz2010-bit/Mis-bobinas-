@@ -11,13 +11,14 @@
    ========================================================= */
 
 // Si cambias la lista de archivos, sube el número (v2, v3...)
-const CACHE = 'mis-bobinas-v1';
+const CACHE = 'mis-bobinas-v2';
 
 const ARCHIVOS = [
   './',
   './index.html',
   './style.css',
   './app.js',
+  './pedidos.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',

@@ -108,6 +108,18 @@
     </form>
   </dialog>
 
+  <!-- ============ VENTANA PARA PEDIDOS, PIEZAS Y COSTES ============ -->
+  <!-- Empieza vacía: pedidos.js mete dentro el formulario que toque -->
+  <dialog id="dlg-ped"></dialog>
+
+  <!-- ============ PESTAÑAS DE ABAJO ============ -->
+  <nav class="pestanas" id="pestanas" aria-label="Secciones">
+    <a href="./" data-vista="bobinas"><span aria-hidden="true">🧵</span>Bobinas</a>
+    <a href="./#pedidos" data-vista="pedidos"><span aria-hidden="true">📦</span>Pedidos</a>
+    <a href="./#catalogo" data-vista="catalogo"><span aria-hidden="true">🗂️</span>Catálogo</a>
+    <a href="./#ganancias" data-vista="ganancias"><span aria-hidden="true">💶</span>Ganancias</a>
+  </nav>
+
   <!-- Selector de archivos escondido, lo usa el botón "Importar" -->
   <input type="file" id="archivo-importar" accept="application/json,.json" hidden>
 
@@ -116,7 +128,8 @@
 
   <!-- Librería gratuita para dibujar códigos QR (qrcode-generator, licencia MIT) -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-  <!-- Nuestro código -->
+  <!-- Nuestro código: primero pedidos.js (solo define cosas), luego app.js (arranca) -->
+  <script src="pedidos.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

@@ -9,7 +9,8 @@ HTML + CSS + JavaScript, sin frameworks, sin servidor y gratis.
 |---|---|
 | `index.html` | El "esqueleto": cabecera, hueco para el contenido y las ventanas (formularios). |
 | `style.css` | El aspecto. Primero para móvil, luego ajustes para pantallas grandes. |
-| `app.js` | Toda la lógica: guardar datos, dibujar la lista y la ficha, QR, exportar... |
+| `app.js` | Bobinas: guardar datos, lista, ficha, QR, exportar/importar y las pestañas. |
+| `pedidos.js` | Pedidos, catálogo, calculador de precios y ganancias por mes. |
 | `manifest.json` | Nombre, icono y colores para poder instalarla como app (PWA). |
 | `sw.js` | Service worker: guarda una copia de la web para que funcione sin internet. |
 | `icons/` | Iconos de la app (192 y 512 px). |
@@ -61,3 +62,16 @@ pega el enlace y acerca la pegatina (NTAG213 tiene sitio de sobra).
 
 - Sincronizar entre dispositivos (Firebase / Supabase, plan gratis).
 - Script en Python para Raspberry Pi que lea Klipper/Moonraker u OctoPrint.
+
+## Pedidos, catálogo y ganancias
+
+Pestañas de abajo: **Bobinas · Pedidos · Catálogo · Ganancias**.
+
+- **Pedidos**: eliges piezas del catálogo; el precio y los gramos se calculan solos,
+  pero puedes cambiar el **precio final** (precio de amigo). Cada pedido muestra
+  el filamento que gasta y lo que cuesta.
+- **Cobrar**: al marcar un pedido como cobrado te dice cuánto llevas este mes.
+- **Ganancias**: total cobrado, ganancia (cobrado − filamento), y una tabla mes a mes
+  con lo cobrado y los kilos de filamento gastados.
+- **Pasar los datos de la app «Pedidos 3D» de Claude**: allí pulsa
+  *⬇ Exportar a Mis Bobinas* y aquí *⬆ Importar* el archivo `pedidos-3d.json`.

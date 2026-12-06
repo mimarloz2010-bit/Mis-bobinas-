@@ -204,21 +204,33 @@ function mostrarLista() {
 
     ${contenidoLista}
 
+    ${cajaCopiaSeguridad()}
+  `;
+
+  // Después de crear el HTML, conectamos los botones
+  document.getElementById('btn-nueva').addEventListener('click', () => abrirFormulario(null));
+  conectarCopiaSeguridad();
+}
+
+// La caja de "Copia de seguridad" sale en Bobinas y en Ganancias,
+// así que la escribimos una vez en una función y la reutilizamos
+function cajaCopiaSeguridad() {
+  return `
     <section class="caja">
       <h2>Copia de seguridad</h2>
       <p class="ayuda">
-        Los datos se guardan solo en este navegador. Exporta un archivo JSON
-        para tener una copia o para pasar tus bobinas del PC al móvil.
+        Los datos (bobinas, pedidos y catálogo) se guardan solo en este navegador.
+        Exporta un archivo JSON para tener una copia o para pasarlo todo del PC al móvil.
+        También sirve para importar el archivo de tu app «Pedidos 3D».
       </p>
       <div class="botones">
         <button class="btn secundario" id="btn-exportar">⬇ Exportar</button>
         <button class="btn secundario" id="btn-importar">⬆ Importar</button>
       </div>
-    </section>
-  `;
+    </section>`;
+}
 
-  // Después de crear el HTML, conectamos los botones
-  document.getElementById('btn-nueva').addEventListener('click', () => abrirFormulario(null));
+function conectarCopiaSeguridad() {
   document.getElementById('btn-exportar').addEventListener('click', exportar);
   document.getElementById('btn-importar').addEventListener('click', () => {
     document.getElementById('archivo-importar').click();
@@ -555,18 +567,41 @@ document.querySelectorAll('[data-cerrar]').forEach(boton => {
    6. EXPORTAR E IMPORTAR
    --------------------------------------------------------- */
 function exportar() {
-  const texto = JSON.stringify(datos, null, 2); // el 2 lo deja bonito, con sangría
+  // Un solo archivo con TODO: las bobinas (datos) y los pedidos (datosP, de pedidos.js)
+  const copia = { app: 'mis-bobinas', version: 2, bobinas: datos, pedidos: datosP };
+  const texto = JSON.stringify(copia, null, 2); // el 2 lo deja bonito, con sangría
   const archivo = new Blob([texto], { type: 'application/json' });
   const url = URL.createObjectURL(archivo);
 
   // Truco: creamos un enlace invisible con "download" y lo pulsamos
   const enlace = document.createElement('a');
   enlace.href = url;
-  enlace.download = 'bobinas-' + new Date().toISOString().slice(0, 10) + '.json';
+  enlace.download = 'mis-bobinas-' + new Date().toISOString().slice(0, 10) + '.json';
   enlace.click();
 
   setTimeout(() => URL.revokeObjectURL(url), 1000); // liberamos memoria
   avisar('Copia descargada');
+}
+
+// Hay 3 tipos de archivo que se pueden importar:
+//   1) Copia antigua (solo bobinas):  { siguienteId, bobinas: [...] }
+//   2) Copia nueva (todo):            { app: 'mis-bobinas', bobinas: {...}, pedidos: {...} }
+//   3) Tu app de Claude «Pedidos 3D»: { app: 'pedidos-3d', pedidos: [...], catalogo: [...] }
+// Devuelve lo que trae el archivo: { bobinas, pedidos } (lo que no traiga, null)
+function leerCopia(d) {
+  if (d && d.app === 'pedidos-3d') {
+    return { bobinas: null, pedidos: limpiarPedidos(desdeAppPedidos3D(d)) };
+  }
+  if (d && Array.isArray(d.bobinas)) {
+    return { bobinas: limpiarDatos(d), pedidos: null };
+  }
+  if (d && (d.bobinas || d.pedidos)) {
+    return {
+      bobinas: d.bobinas ? limpiarDatos(d.bobinas) : null,
+      pedidos: d.pedidos ? limpiarPedidos(d.pedidos) : null
+    };
+  }
+  throw new Error('Formato desconocido');
 }
 
 const inputImportar = document.getElementById('archivo-importar');
@@ -577,16 +612,23 @@ inputImportar.addEventListener('change', async () => {
 
   try {
     const texto = await archivo.text(); // "await" espera a que se lea el archivo
-    const nuevos = limpiarDatos(JSON.parse(texto));
+    const nuevos = leerCopia(JSON.parse(texto));
 
-    const ok = confirm(
-      `Vas a sustituir tus ${datos.bobinas.length} bobinas por las ` +
-      `${nuevos.bobinas.length} del archivo. ¿Seguro?`
-    );
-    if (!ok) return;
+    // Explicamos qué se va a sustituir antes de hacerlo
+    const cambios = [];
+    if (nuevos.bobinas) {
+      cambios.push(`tus ${datos.bobinas.length} bobinas por las ${nuevos.bobinas.bobinas.length} del archivo`);
+    }
+    if (nuevos.pedidos) {
+      cambios.push(`tus ${datosP.pedidos.length} pedidos y ${datosP.catalogo.length} piezas por ` +
+        `${nuevos.pedidos.pedidos.length} pedidos y ${nuevos.pedidos.catalogo.length} piezas`);
+    }
+    if (!confirm('Vas a sustituir ' + cambios.join(', y ') + '. ¿Seguro?')) return;
 
-    datos = nuevos;
-    if (guardarDatos()) avisar(`Importadas ${datos.bobinas.length} bobinas`);
+    let ok = true;
+    if (nuevos.bobinas) { datos = nuevos.bobinas; ok = guardarDatos() && ok; }
+    if (nuevos.pedidos) { datosP = nuevos.pedidos; ok = guardarPedidos() && ok; }
+    if (ok) avisar('Datos importados');
     mostrar();
   } catch (error) {
     console.error(error);
@@ -601,17 +643,36 @@ inputImportar.addEventListener('change', async () => {
    7. ARRANQUE
    --------------------------------------------------------- */
 
-// Mira la URL: si lleva ?b=ID muestra esa ficha; si no, la lista
+// Mira la URL y decide qué pantalla dibujar:
+//   ./#pedidos   -> pedidos        ./#catalogo -> catálogo
+//   ./#ganancias -> ganancias      ./?b=3      -> ficha de la bobina 3
+//   ./           -> lista de bobinas
 function mostrar() {
-  const id = Number(new URLSearchParams(location.search).get('b'));
-  if (id > 0) {
-    mostrarFicha(id);
-  } else {
-    mostrarLista();
+  const vista = location.hash.slice(1); // "#pedidos" -> "pedidos"
+
+  if (vista === 'pedidos') mostrarPedidos();
+  else if (vista === 'catalogo') mostrarCatalogo();
+  else if (vista === 'ganancias') mostrarGanancias();
+  else {
+    const id = Number(new URLSearchParams(location.search).get('b'));
+    if (id > 0) mostrarFicha(id);
+    else mostrarLista();
   }
+
+  // Resaltamos la pestaña de abajo que corresponde
+  const activa = ['pedidos', 'catalogo', 'ganancias'].includes(vista) ? vista : 'bobinas';
+  document.querySelectorAll('#pestanas a').forEach(a => {
+    const es = a.dataset.vista === activa;
+    a.classList.toggle('activa', es);
+    if (es) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+
   window.scrollTo(0, 0);
 }
 
+// Cuando cambia lo que hay después de # (al pulsar una pestaña)
+window.addEventListener('hashchange', mostrar);
 // Cuando se pulsa "atrás" en el navegador después de un pushState
 window.addEventListener('popstate', mostrar);
 
