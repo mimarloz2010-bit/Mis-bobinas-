@@ -78,6 +78,7 @@ function cargarDatos() {
 function guardarDatos() {
   try {
     localStorage.setItem(CLAVE, JSON.stringify(datos));
+    marcarCambio(); // nube.js: avisa de que hay algo nuevo que subir
     return true;
   } catch (error) {
     // Puede fallar si el almacenamiento está lleno o bloqueado
@@ -677,6 +678,9 @@ window.addEventListener('hashchange', mostrar);
 window.addEventListener('popstate', mostrar);
 
 mostrar();
+
+// Conectamos con la nube (si está configurada en config.js). Está en nube.js
+iniciarNube();
 
 // Registramos el service worker (sw.js) para que la web sea instalable
 // y funcione sin internet. Solo funciona en http(s), no abriendo el archivo.

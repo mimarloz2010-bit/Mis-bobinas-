@@ -53,7 +53,41 @@ a { color: var(--principal); }
 .cabecera {
   background: var(--principal);
   padding: .6rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
+
+/* Botón ☁ de sincronizar, con un puntito de color según el estado */
+.btn-nube {
+  position: relative;
+  font-size: 1.3rem;
+  background: rgb(255 255 255 / .15);
+  border: none;
+  border-radius: 10px;
+  width: 44px;
+  height: 40px;
+  cursor: pointer;
+}
+.btn-nube::after {
+  content: "";
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--principal);
+  background: #9aa2af;                          /* gris: apagada o sin sesión */
+}
+.btn-nube[data-estado="ok"]::after { background: #22c55e; }              /* verde */
+.btn-nube[data-estado="pendiente"]::after,
+.btn-nube[data-estado="sincronizando"]::after,
+.btn-nube[data-estado="sin-internet"]::after { background: #f59e0b; }    /* naranja */
+.btn-nube[data-estado="error"]::after { background: #ef4444; }           /* rojo */
+.estado-nube { font-weight: 700; }
+.estado-nube[data-estado="ok"] { color: #16a34a; }
+.estado-nube[data-estado="error"] { color: var(--peligro); }
 .marca {
   display: inline-flex;
   align-items: center;

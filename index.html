@@ -22,6 +22,8 @@
       <img src="icons/icon-192.png" alt="" width="32" height="32">
       Mis Bobinas
     </a>
+    <!-- Botón de sincronización: el puntito de color dice cómo está -->
+    <button type="button" class="btn-nube" id="btn-nube" data-estado="apagada">☁️</button>
   </header>
 
   <!-- app.js dibuja aquí dentro la lista o la ficha de una bobina -->
@@ -112,6 +114,9 @@
   <!-- Empieza vacía: pedidos.js mete dentro el formulario que toque -->
   <dialog id="dlg-ped"></dialog>
 
+  <!-- ============ VENTANA DE SINCRONIZACIÓN (nube.js la rellena) ============ -->
+  <dialog id="dlg-nube"></dialog>
+
   <!-- ============ PESTAÑAS DE ABAJO ============ -->
   <nav class="pestanas" id="pestanas" aria-label="Secciones">
     <a href="./" data-vista="bobinas"><span aria-hidden="true">🧵</span>Bobinas</a>
@@ -128,8 +133,12 @@
 
   <!-- Librería gratuita para dibujar códigos QR (qrcode-generator, licencia MIT) -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
-  <!-- Nuestro código: primero pedidos.js (solo define cosas), luego app.js (arranca) -->
+  <!-- Librería oficial de Supabase (para sincronizar con la nube) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Nuestro código: config, pedidos y nube solo definen cosas; app.js arranca todo -->
+  <script src="config.js"></script>
   <script src="pedidos.js"></script>
+  <script src="nube.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

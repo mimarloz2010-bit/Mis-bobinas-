@@ -11,14 +11,16 @@
    ========================================================= */
 
 // Si cambias la lista de archivos, sube el número (v2, v3...)
-const CACHE = 'mis-bobinas-v3';
+const CACHE = 'mis-bobinas-v4';
 
 const ARCHIVOS = [
   './',
   './index.html',
   './style.css',
+  './config.js',
   './app.js',
   './pedidos.js',
+  './nube.js',
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
@@ -46,6 +48,12 @@ self.addEventListener('activate', (evento) => {
 // 3) PEDIR ARCHIVOS: primero la red, si falla, la caché
 self.addEventListener('fetch', (evento) => {
   if (evento.request.method !== 'GET') return;
+
+  // MUY IMPORTANTE: solo guardamos copia de NUESTROS archivos y de las
+  // librerías de jsDelivr. Lo que viene de Supabase (tus datos privados)
+  // no se toca: va directo de la red, sin copias.
+  const url = new URL(evento.request.url);
+  if (url.origin !== self.location.origin && url.hostname !== 'cdn.jsdelivr.net') return;
 
   evento.respondWith(
     fetch(evento.request)

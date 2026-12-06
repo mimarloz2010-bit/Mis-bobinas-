@@ -11,6 +11,9 @@ HTML + CSS + JavaScript, sin frameworks, sin servidor y gratis.
 | `style.css` | El aspecto. Primero para móvil, luego ajustes para pantallas grandes. |
 | `app.js` | Bobinas: guardar datos, lista, ficha, QR, exportar/importar y las pestañas. |
 | `pedidos.js` | Pedidos, catálogo, calculador de precios y ganancias por mes. |
+| `nube.js` | Sincronizar PC y móvil con Supabase (botón ☁️ de arriba). |
+| `config.js` | Dirección y clave **pública** de tu proyecto de Supabase. |
+| `supabase.sql` | La tabla y las reglas de seguridad para pegar en Supabase. |
 | `manifest.json` | Nombre, icono y colores para poder instalarla como app (PWA). |
 | `sw.js` | Service worker: guarda una copia de la web para que funcione sin internet. |
 | `icons/` | Iconos de la app (192 y 512 px). |
@@ -60,7 +63,6 @@ pega el enlace y acerca la pegatina (NTAG213 tiene sitio de sobra).
 
 ## Ideas para el futuro
 
-- Sincronizar entre dispositivos (Firebase / Supabase, plan gratis).
 - Script en Python para Raspberry Pi que lea Klipper/Moonraker u OctoPrint.
 
 ## Pedidos, catálogo y ganancias
@@ -75,3 +77,21 @@ Pestañas de abajo: **Bobinas · Pedidos · Catálogo · Ganancias**.
   con lo cobrado y los kilos de filamento gastados.
 - **Pasar los datos de la app «Pedidos 3D» de Claude**: allí pulsa
   *⬇ Exportar a Mis Bobinas* y aquí *⬆ Importar* el archivo `pedidos-3d.json`.
+
+- **Bobina del pedido**: si eliges una bobina, al marcar el pedido como *listo* se restan
+  sus gramos de esa bobina (y se devuelven si vuelves atrás).
+
+## Sincronizar PC y móvil (Supabase)
+
+1. Crea una cuenta gratis en <https://supabase.com> y un proyecto nuevo.
+2. *SQL Editor → New query*: pega todo `supabase.sql` y pulsa **Run**.
+3. *Authentication → Users → Add user*: tu email y una contraseña (marca *Auto Confirm*).
+4. *Authentication → Sign In / Providers*: desactiva **Allow new users to sign up**
+   (así nadie más puede crearse una cuenta en tu proyecto).
+5. *Project Settings → API Keys*: copia la **Project URL** y la **publishable key**
+   (`sb_publishable_...`) en `config.js`. ⚠ **Nunca** la *secret key*: el repositorio es público.
+6. Sube los cambios a GitHub. En el PC y en el móvil pulsa ☁️ e inicia sesión.
+
+El puntito del botón ☁️: gris = apagada, verde = todo al día, naranja = pendiente o sin internet,
+rojo = error. Los datos siguen guardándose en el aparato, así que sin internet
+también funciona; al volver la conexión se sincroniza solo.

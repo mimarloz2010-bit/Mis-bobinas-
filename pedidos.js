@@ -168,6 +168,7 @@ function cargarPedidos() {
 function guardarPedidos() {
   try {
     localStorage.setItem(CLAVE_PEDIDOS, JSON.stringify(datosP));
+    marcarCambio(); // nube.js: avisa de que hay algo nuevo que subir
     return true;
   } catch (error) {
     console.error('Error al guardar los pedidos:', error);
