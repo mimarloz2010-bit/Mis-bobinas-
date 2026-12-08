@@ -13,5 +13,5 @@
 
    Si los dejas vacíos, la app funciona igual pero sin sincronizar.
    ========================================================= */
-const SUPABASE_URL = '';   // ejemplo: 'https://abcdefghijkl.supabase.co'
-const SUPABASE_KEY = '';   // ejemplo: 'sb_publishable_xxxxxxxxxxxx'
+const SUPABASE_URL = 'https://gxhohlzzratginrpffyt.supabase.co';   // ejemplo: 'https://abcdefghijkl.supabase.co'
+const SUPABASE_KEY = 'sb_publishable_OHZ99jRsTOrqjPDHEO2pYQ_PC26uAD_';   // ejemplo: 'sb_publishable_xxxxxxxxxxxx'
