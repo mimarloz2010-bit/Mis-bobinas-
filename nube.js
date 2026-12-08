@@ -135,7 +135,9 @@ async function sincronizar() {
     const cambioAqui = local.pendientes || (!local.visto && hayDatosLocales());
 
     if (!fila) {
-      await subirANube();                     // primera vez: la nube está vacía
+      // Primera vez: la nube está vacía. Solo subimos si aquí HAY datos
+      // (un aparato vacío no debe "estrenar" la nube con nada).
+      if (hayDatosLocales()) await subirANube();
     } else if (cambioEnNube && cambioAqui) {  // cambios en los dos sitios
       const usarNube = confirm(
         'Hay cambios en este aparato Y en la nube (de otro aparato).\n\n' +
